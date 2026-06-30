@@ -1,0 +1,67 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: smartsplit-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-smartsplit_root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-smartsplit_auth}
+      MYSQL_USER: ${MYSQL_USER:-smartsplit}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - smartsplit-net
+
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: auth-service/Dockerfile
+    container_name: smartsplit-auth-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-smartsplit_auth}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-very-long-secret-key-at-least-32-characters}
+      JWT_ISSUER: ${JWT_ISSUER:-smartsplit}
+      JWT_ACCESS_EXPIRATION_MINUTES: ${JWT_ACCESS_EXPIRATION_MINUTES:-15}
+      JWT_REFRESH_EXPIRATION_DAYS: ${JWT_REFRESH_EXPIRATION_DAYS:-7}
+    ports:
+      - "8081:8081"
+    networks:
+      - smartsplit-net
+
+  gateway:
+    build:
+      context: ./backend
+      dockerfile: gateway/Dockerfile
+    container_name: smartsplit-gateway
+    restart: unless-stopped
+    depends_on:
+      - auth-service
+    environment:
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://auth-service:8081}
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-very-long-secret-key-at-least-32-characters}
+      JWT_ISSUER: ${JWT_ISSUER:-smartsplit}
+    ports:
+      - "8080:8080"
+    networks:
+      - smartsplit-net
+
+volumes:
+  mysql_data:
+
+networks:
+  smartsplit-net:
+    driver: bridge

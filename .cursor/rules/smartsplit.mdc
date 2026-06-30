@@ -1,0 +1,37 @@
+---
+description: SmartSplit coding standards and architecture rules
+globs: **/*
+alwaysApply: true
+---
+
+# SmartSplit Development Rules
+
+## Architecture
+- Backend: Layered architecture (controller → service → repository → entity)
+- Mobile: Clean Architecture + MVVM with Riverpod
+- Use Repository Pattern and DTO pattern throughout
+
+## Code Quality
+- Follow SOLID principles and Clean Architecture
+- Never generate placeholder code
+- Never skip error handling
+- Never hardcode secrets or configuration values
+- Use ApiResponse wrapper on all REST endpoints
+- Use Jakarta Bean Validation on request DTOs
+
+## Backend (Spring Boot)
+- Java 21 target, Spring Boot 3.5+
+- MapStruct for entity/DTO mapping
+- GlobalExceptionHandler for all exceptions
+- Flyway for database migrations
+- Feature branches: `feature/<module>`
+
+## Mobile (Flutter)
+- Riverpod for state management
+- GoRouter for navigation
+- Dio for HTTP with auth interceptor
+- Freezed + json_serializable for models
+
+## Git
+- `main` = production, `develop` = integration
+- Feature work on `feature/*` branches
