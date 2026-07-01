@@ -1,0 +1,23 @@
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY pom.xml .
+COPY common-lib/pom.xml common-lib/
+COPY auth-service/pom.xml auth-service/
+COPY gateway/pom.xml gateway/
+COPY friend-service/pom.xml friend-service/
+COPY group-service/pom.xml group-service/
+COPY shop-service/pom.xml shop-service/
+COPY expense-service/pom.xml expense-service/
+COPY settlement-service/pom.xml settlement-service/
+COPY notification-service/pom.xml notification-service/
+COPY ai-service/pom.xml ai-service/
+RUN mvn dependency:go-offline -pl friend-service -am -B
+COPY common-lib common-lib
+COPY friend-service friend-service
+RUN mvn package -pl friend-service -am -DskipTests -B
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app/friend-service/target/friend-service-*.jar app.jar
+EXPOSE 8086
+ENTRYPOINT ["java", "-jar", "app.jar"]

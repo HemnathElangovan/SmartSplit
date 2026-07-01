@@ -9,9 +9,10 @@ services:
       MYSQL_USER: ${MYSQL_USER:-smartsplit}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./database/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
@@ -30,7 +31,7 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-smartsplit_auth}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_auth?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-very-long-secret-key-at-least-32-characters}
@@ -42,6 +43,78 @@ services:
     networks:
       - smartsplit-net
 
+  friend-service:
+    build:
+      context: ./backend
+      dockerfile: friend-service/Dockerfile
+    container_name: smartsplit-friend-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_friends?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+    ports:
+      - "8086:8086"
+    networks:
+      - smartsplit-net
+
+  group-service:
+    build:
+      context: ./backend
+      dockerfile: group-service/Dockerfile
+    container_name: smartsplit-group-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_groups?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+    ports:
+      - "8087:8087"
+    networks:
+      - smartsplit-net
+
+  shop-service:
+    build:
+      context: ./backend
+      dockerfile: shop-service/Dockerfile
+    container_name: smartsplit-shop-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_shops?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+    ports:
+      - "8088:8088"
+    networks:
+      - smartsplit-net
+
+  expense-service:
+    build:
+      context: ./backend
+      dockerfile: expense-service/Dockerfile
+    container_name: smartsplit-expense-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_expenses?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+    ports:
+      - "8082:8082"
+    networks:
+      - smartsplit-net
+
   gateway:
     build:
       context: ./backend
@@ -50,8 +123,16 @@ services:
     restart: unless-stopped
     depends_on:
       - auth-service
+      - friend-service
+      - group-service
+      - shop-service
+      - expense-service
     environment:
-      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://auth-service:8081}
+      AUTH_SERVICE_URL: http://auth-service:8081
+      FRIEND_SERVICE_URL: http://friend-service:8086
+      GROUP_SERVICE_URL: http://group-service:8087
+      SHOP_SERVICE_URL: http://shop-service:8088
+      EXPENSE_SERVICE_URL: http://expense-service:8082
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-very-long-secret-key-at-least-32-characters}
       JWT_ISSUER: ${JWT_ISSUER:-smartsplit}
     ports:

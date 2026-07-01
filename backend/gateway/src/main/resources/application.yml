@@ -1,0 +1,61 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**
+        - id: user-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/users/**
+        - id: friend-service
+          uri: ${FRIEND_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/v1/friends/**
+        - id: group-service
+          uri: ${GROUP_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/v1/groups/**
+        - id: shop-service
+          uri: ${SHOP_SERVICE_URL:http://localhost:8088}
+          predicates:
+            - Path=/api/v1/shops/**
+        - id: expense-service
+          uri: ${EXPENSE_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/expenses/**
+        - id: balance-service
+          uri: ${EXPENSE_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/balances/**
+        - id: auth-swagger
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/v3/api-docs/auth-service
+          filters:
+            - RewritePath=/v3/api-docs/auth-service, /v3/api-docs
+        - id: auth-swagger-ui
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/swagger-ui/**
+
+jwt:
+  secret: ${JWT_SECRET:change-me-to-a-very-long-secret-key-at-least-32-characters}
+  issuer: ${JWT_ISSUER:smartsplit}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
