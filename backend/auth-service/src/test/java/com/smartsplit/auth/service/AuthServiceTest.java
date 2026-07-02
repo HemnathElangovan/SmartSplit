@@ -1,9 +1,12 @@
 package com.smartsplit.auth.service;
 
 import com.smartsplit.auth.config.JwtProperties;
+import com.smartsplit.auth.config.PasswordResetProperties;
+import com.smartsplit.auth.dto.request.ForgotPasswordRequest;
 import com.smartsplit.auth.dto.request.LoginRequest;
 import com.smartsplit.auth.dto.request.RegisterRequest;
 import com.smartsplit.auth.dto.response.AuthTokenResponse;
+import com.smartsplit.auth.entity.PasswordResetToken;
 import com.smartsplit.auth.entity.User;
 import com.smartsplit.auth.entity.UserStatus;
 import com.smartsplit.auth.mapper.UserMapper;
@@ -42,6 +45,8 @@ class AuthServiceTest {
     private RefreshTokenRepository refreshTokenRepository;
     @Mock
     private PasswordResetTokenRepository passwordResetTokenRepository;
+    @Mock
+    private EmailService emailService;
 
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(12);
     private final TokenHasher tokenHasher = new TokenHasher();
@@ -60,6 +65,9 @@ class AuthServiceTest {
         JwtTokenProvider jwtTokenProvider = new JwtTokenProvider(jwtProperties);
         CustomUserDetailsService userDetailsService = new CustomUserDetailsService(userRepository);
         UsernameGenerator usernameGenerator = new UsernameGenerator(userRepository);
+        PasswordResetProperties passwordResetProperties = new PasswordResetProperties();
+        passwordResetProperties.setFrontendBaseUrl("http://localhost:61798");
+        passwordResetProperties.setExpiryHours(1);
 
         authService = new AuthService(
                 userRepository,
@@ -71,7 +79,9 @@ class AuthServiceTest {
                 userMapper,
                 userDetailsService,
                 jwtProperties,
-                usernameGenerator
+                usernameGenerator,
+                passwordResetProperties,
+                emailService
         );
     }
 
@@ -139,6 +149,40 @@ class AuthServiceTest {
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         assertThat(userCaptor.getValue().getLastLoginAt()).isNotNull();
+    }
+
+    @Test
+    void forgotPassword_shouldStoreTokenAndSendResetEmail() {
+        User user = User.builder()
+                .id("user-id-1")
+                .email("user@example.com")
+                .displayName("Test User")
+                .status(UserStatus.ACTIVE)
+                .build();
+
+        ForgotPasswordRequest request = new ForgotPasswordRequest();
+        request.setEmail("user@example.com");
+
+        when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
+
+        authService.forgotPassword(request);
+
+        ArgumentCaptor<PasswordResetToken> tokenCaptor = ArgumentCaptor.forClass(PasswordResetToken.class);
+        verify(passwordResetTokenRepository).save(tokenCaptor.capture());
+        assertThat(tokenCaptor.getValue().getTokenHash()).isNotBlank();
+        assertThat(tokenCaptor.getValue().getExpiresAt()).isNotNull();
+
+        ArgumentCaptor<String> emailCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> nameCaptor = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> rawTokenCaptor = ArgumentCaptor.forClass(String.class);
+        verify(emailService).sendResetEmail(
+                emailCaptor.capture(),
+                nameCaptor.capture(),
+                rawTokenCaptor.capture()
+        );
+        assertThat(emailCaptor.getValue()).isEqualTo("user@example.com");
+        assertThat(nameCaptor.getValue()).isEqualTo("Test User");
+        assertThat(rawTokenCaptor.getValue()).isNotBlank();
     }
 
     @Test

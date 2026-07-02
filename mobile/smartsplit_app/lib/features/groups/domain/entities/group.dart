@@ -1,3 +1,5 @@
+import 'package:smartsplit_app/core/network/json_utils.dart';
+
 class ExpenseGroup {
   final String id;
   final String name;
@@ -25,18 +27,18 @@ class ExpenseGroup {
 
   factory ExpenseGroup.fromJson(Map<String, dynamic> json) {
     return ExpenseGroup(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      inviteCode: json['inviteCode'] as String? ?? '',
-      defaultCurrency: json['defaultCurrency'] as String? ?? 'USD',
-      simplifyDebts: json['simplifyDebts'] as bool? ?? false,
-      allowMemberInvites: json['allowMemberInvites'] as bool? ?? true,
-      memberCount: (json['memberCount'] as num?)?.toInt() ?? 0,
-      myRole: json['myRole'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      name: JsonUtils.readString(json['name']),
+      description: JsonUtils.readNullableString(json['description']),
+      inviteCode: JsonUtils.readString(json['inviteCode']),
+      defaultCurrency:
+          JsonUtils.readString(json['defaultCurrency'], fallback: 'USD'),
+      simplifyDebts: JsonUtils.readBool(json['simplifyDebts']),
+      allowMemberInvites: JsonUtils.readBool(json['allowMemberInvites'],
+          fallback: true),
+      memberCount: JsonUtils.readInt(json['memberCount']),
+      myRole: JsonUtils.readNullableString(json['myRole']),
+      createdAt: JsonUtils.readDateTime(json['createdAt']),
     );
   }
 }
@@ -64,26 +66,25 @@ class GroupDetail extends ExpenseGroup {
 
   factory GroupDetail.fromJson(Map<String, dynamic> json) {
     final members = (json['members'] as List<dynamic>?)
-            ?.map((e) => GroupMember.fromJson(e as Map<String, dynamic>))
+            ?.map((e) => GroupMember.fromJson(JsonUtils.readMap(e)))
             .toList() ??
         [];
     return GroupDetail(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      inviteCode: json['inviteCode'] as String? ?? '',
-      defaultCurrency: json['defaultCurrency'] as String? ?? 'USD',
-      simplifyDebts: json['simplifyDebts'] as bool? ?? false,
-      allowMemberInvites: json['allowMemberInvites'] as bool? ?? true,
-      memberCount: (json['memberCount'] as num?)?.toInt() ?? members.length,
-      myRole: json['myRole'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : null,
-      createdBy: json['createdBy'] as String?,
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      name: JsonUtils.readString(json['name']),
+      description: JsonUtils.readNullableString(json['description']),
+      inviteCode: JsonUtils.readString(json['inviteCode']),
+      defaultCurrency:
+          JsonUtils.readString(json['defaultCurrency'], fallback: 'USD'),
+      simplifyDebts: JsonUtils.readBool(json['simplifyDebts']),
+      allowMemberInvites: JsonUtils.readBool(json['allowMemberInvites'],
+          fallback: true),
+      memberCount: JsonUtils.readInt(json['memberCount'],
+          fallback: members.length),
+      myRole: JsonUtils.readNullableString(json['myRole']),
+      createdAt: JsonUtils.readDateTime(json['createdAt']),
+      createdBy: JsonUtils.readNullableString(json['createdBy']),
+      updatedAt: JsonUtils.readDateTime(json['updatedAt']),
       members: members,
     );
   }
@@ -110,15 +111,13 @@ class GroupMember {
 
   factory GroupMember.fromJson(Map<String, dynamic> json) {
     return GroupMember(
-      id: json['id'] as String,
-      userId: json['userId'] as String,
-      displayName: json['displayName'] as String,
-      email: json['email'] as String?,
-      avatarUrl: json['avatarUrl'] as String?,
-      role: json['role'] as String? ?? 'MEMBER',
-      joinedAt: json['joinedAt'] != null
-          ? DateTime.parse(json['joinedAt'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      userId: JsonUtils.readString(json['userId']),
+      displayName: JsonUtils.readString(json['displayName']),
+      email: JsonUtils.readNullableString(json['email']),
+      avatarUrl: JsonUtils.readNullableString(json['avatarUrl']),
+      role: JsonUtils.readString(json['role'], fallback: 'MEMBER'),
+      joinedAt: JsonUtils.readDateTime(json['joinedAt']),
     );
   }
 }
@@ -150,18 +149,17 @@ class GroupInvitation {
 
   factory GroupInvitation.fromJson(Map<String, dynamic> json) {
     return GroupInvitation(
-      id: json['id'] as String,
-      groupId: json['groupId'] as String,
-      groupName: json['groupName'] as String,
-      inviterId: json['inviterId'] as String,
-      inviteeId: json['inviteeId'] as String,
-      inviteeDisplayName: json['inviteeDisplayName'] as String?,
-      inviteeEmail: json['inviteeEmail'] as String?,
-      status: json['status'] as String? ?? 'PENDING',
-      message: json['message'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      groupId: JsonUtils.readString(json['groupId']),
+      groupName: JsonUtils.readString(json['groupName']),
+      inviterId: JsonUtils.readString(json['inviterId']),
+      inviteeId: JsonUtils.readString(json['inviteeId']),
+      inviteeDisplayName:
+          JsonUtils.readNullableString(json['inviteeDisplayName']),
+      inviteeEmail: JsonUtils.readNullableString(json['inviteeEmail']),
+      status: JsonUtils.readString(json['status'], fallback: 'PENDING'),
+      message: JsonUtils.readNullableString(json['message']),
+      createdAt: JsonUtils.readDateTime(json['createdAt']),
     );
   }
 }

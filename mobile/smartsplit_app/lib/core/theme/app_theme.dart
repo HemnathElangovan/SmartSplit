@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:smartsplit_app/core/theme/theme_extensions.dart';
 
 class AppTheme {
   static const _primary = Color(0xFF2563EB);
@@ -33,6 +34,7 @@ class AppTheme {
           side: BorderSide(color: Colors.grey.shade200),
         ),
       ),
+      extensions: const [AppThemeExtension.light],
     );
   }
 
@@ -67,6 +69,7 @@ class AppTheme {
           side: BorderSide(color: colorScheme.outlineVariant),
         ),
       ),
+      extensions: const [AppThemeExtension.dark],
     );
   }
 }

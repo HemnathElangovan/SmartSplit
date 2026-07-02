@@ -25,6 +25,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -38,6 +40,9 @@ class ExpenseServiceTest {
 
     @Mock
     private BalanceService balanceService;
+
+    @Mock
+    private ParticipantResolutionService participantResolutionService;
 
     private ExpenseService expenseService;
 
@@ -56,7 +61,10 @@ class ExpenseServiceTest {
                 expenseEntityFactory,
                 new SplitCalculator(new ObjectMapper()),
                 billCalculatorService,
-                balanceService);
+                balanceService,
+                participantResolutionService);
+        when(participantResolutionService.resolveParticipants(anyString(), anyList()))
+                .thenAnswer(invocation -> invocation.getArgument(1));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("user-1", null));
     }

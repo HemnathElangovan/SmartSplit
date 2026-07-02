@@ -12,6 +12,18 @@ spring:
         dialect: org.hibernate.dialect.H2Dialect
   flyway:
     enabled: false
+  mail:
+    host: localhost
+    port: 3025
+    username: test
+    password: test
+
+smartsplit:
+  mail:
+    enabled: false
+  password-reset:
+    frontend-base-url: http://localhost:61798
+    expiry-hours: 1
 
 jwt:
   secret: test-secret-key-with-at-least-32-characters-long

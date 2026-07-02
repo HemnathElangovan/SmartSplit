@@ -16,7 +16,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "groups")
+@Table(name = "sm_groups")
 @Getter
 @Setter
 @Builder

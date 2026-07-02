@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import 'package:smartsplit_app/core/widgets/loading_error.dart';
 import 'package:smartsplit_app/features/expenses/domain/entities/expense.dart';
 import 'package:smartsplit_app/features/expenses/presentation/providers/expense_providers.dart';
+import 'package:smartsplit_app/features/groups/domain/entities/group.dart';
+import 'package:smartsplit_app/features/groups/presentation/providers/group_providers.dart';
 
 class ExpensesListScreen extends ConsumerStatefulWidget {
   const ExpensesListScreen({super.key});
@@ -16,13 +18,12 @@ class ExpensesListScreen extends ConsumerStatefulWidget {
 class _ExpensesListScreenState extends ConsumerState<ExpensesListScreen> {
   final _searchController = TextEditingController();
   final _categoryController = TextEditingController();
-  final _groupIdController = TextEditingController();
+  ExpenseGroup? _selectedGroup;
 
   @override
   void dispose() {
     _searchController.dispose();
     _categoryController.dispose();
-    _groupIdController.dispose();
     super.dispose();
   }
 
@@ -34,28 +35,27 @@ class _ExpensesListScreenState extends ConsumerState<ExpensesListScreen> {
       category: _categoryController.text.trim().isEmpty
           ? null
           : _categoryController.text.trim(),
-      groupId: _groupIdController.text.trim().isEmpty
-          ? null
-          : _groupIdController.text.trim(),
+      groupId: _selectedGroup?.id,
     );
   }
 
   void _clearFilters() {
     _searchController.clear();
     _categoryController.clear();
-    _groupIdController.clear();
+    setState(() => _selectedGroup = null);
     ref.read(expenseFiltersProvider.notifier).state = const ExpenseFilters();
   }
 
   @override
   Widget build(BuildContext context) {
     final expensesAsync = ref.watch(expensesListProvider);
+    final groupsAsync = ref.watch(groupsListProvider);
     final currency = NumberFormat.currency(symbol: '\$');
 
     return Scaffold(
       appBar: AppBar(title: const Text('All Expenses')),
       floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/expenses/create'),
+        onPressed: () => context.push('/expenses/builder'),
         child: const Icon(Icons.add),
       ),
       body: Column(
@@ -87,11 +87,29 @@ class _ExpensesListScreenState extends ConsumerState<ExpensesListScreen> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: TextField(
-                        controller: _groupIdController,
-                        decoration: const InputDecoration(
-                          labelText: 'Group ID',
-                          isDense: true,
+                      child: groupsAsync.when(
+                        loading: () => const LinearProgressIndicator(),
+                        error: (_, __) => const SizedBox.shrink(),
+                        data: (page) => DropdownButtonFormField<ExpenseGroup?>(
+                          value: _selectedGroup,
+                          decoration: const InputDecoration(
+                            labelText: 'Group',
+                            isDense: true,
+                          ),
+                          items: [
+                            const DropdownMenuItem<ExpenseGroup?>(
+                              value: null,
+                              child: Text('All groups'),
+                            ),
+                            ...page.content.map(
+                              (group) => DropdownMenuItem<ExpenseGroup?>(
+                                value: group,
+                                child: Text(group.name),
+                              ),
+                            ),
+                          ],
+                          onChanged: (group) =>
+                              setState(() => _selectedGroup = group),
                         ),
                       ),
                     ),

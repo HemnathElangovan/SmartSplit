@@ -1,3 +1,5 @@
+import 'package:smartsplit_app/core/network/json_utils.dart';
+
 enum SplitType {
   equal,
   custom,
@@ -32,6 +34,36 @@ enum SplitType {
         return 'WEIGHTED';
       case SplitType.itemWise:
         return 'ITEM_WISE';
+    }
+  }
+
+  String get displayLabel {
+    switch (this) {
+      case SplitType.equal:
+        return 'Split Equally';
+      case SplitType.custom:
+        return 'Custom Amounts';
+      case SplitType.percentage:
+        return 'By Percentage';
+      case SplitType.weighted:
+        return 'By Weight';
+      case SplitType.itemWise:
+        return 'By Item';
+    }
+  }
+
+  String get description {
+    switch (this) {
+      case SplitType.equal:
+        return 'Everyone pays the same share';
+      case SplitType.custom:
+        return 'Set a custom amount per person';
+      case SplitType.percentage:
+        return 'Split using percentage shares';
+      case SplitType.weighted:
+        return 'Split using weight factors';
+      case SplitType.itemWise:
+        return 'Assign specific items to people';
     }
   }
 }
@@ -91,43 +123,38 @@ class Expense {
 
   factory Expense.fromJson(Map<String, dynamic> json) {
     return Expense(
-      id: json['id'] as String,
-      groupId: json['groupId'] as String,
-      shopId: json['shopId'] as String?,
-      shopName: json['shopName'] as String?,
-      paidByUserId: json['paidByUserId'] as String,
-      createdByUserId: json['createdByUserId'] as String?,
-      title: json['title'] as String,
-      amount: (json['amount'] as num?)?.toDouble() ?? 0,
-      subtotal: (json['subtotal'] as num?)?.toDouble(),
-      netAmount: (json['netAmount'] as num?)?.toDouble(),
-      grandTotal: (json['grandTotal'] as num?)?.toDouble(),
-      currency: json['currency'] as String? ?? 'USD',
-      category: json['category'] as String?,
-      notes: json['notes'] as String?,
-      tax: (json['tax'] as num?)?.toDouble(),
-      discount: (json['discount'] as num?)?.toDouble(),
-      tip: (json['tip'] as num?)?.toDouble(),
-      serviceCharge: (json['serviceCharge'] as num?)?.toDouble(),
-      splitType: SplitType.fromString(json['splitType'] as String? ?? 'EQUAL'),
-      expenseDate: json['expenseDate'] != null
-          ? DateTime.parse(json['expenseDate'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      groupId: JsonUtils.readString(json['groupId']),
+      shopId: JsonUtils.readNullableString(json['shopId']),
+      shopName: JsonUtils.readNullableString(json['shopName']),
+      paidByUserId: JsonUtils.readString(json['paidByUserId']),
+      createdByUserId: JsonUtils.readNullableString(json['createdByUserId']),
+      title: JsonUtils.readString(json['title']),
+      amount: JsonUtils.readDouble(json['amount']),
+      subtotal: JsonUtils.readNullableDouble(json['subtotal']),
+      netAmount: JsonUtils.readNullableDouble(json['netAmount']),
+      grandTotal: JsonUtils.readNullableDouble(json['grandTotal']),
+      currency: JsonUtils.readString(json['currency'], fallback: 'USD'),
+      category: JsonUtils.readNullableString(json['category']),
+      notes: JsonUtils.readNullableString(json['notes']),
+      tax: JsonUtils.readNullableDouble(json['tax']),
+      discount: JsonUtils.readNullableDouble(json['discount']),
+      tip: JsonUtils.readNullableDouble(json['tip']),
+      serviceCharge: JsonUtils.readNullableDouble(json['serviceCharge']),
+      splitType: SplitType.fromString(
+          JsonUtils.readString(json['splitType'], fallback: 'EQUAL')),
+      expenseDate: JsonUtils.readDateTime(json['expenseDate']),
       items: (json['items'] as List<dynamic>?)
-              ?.map((e) => ExpenseItem.fromJson(e as Map<String, dynamic>))
+              ?.map((e) => ExpenseItem.fromJson(JsonUtils.readMap(e)))
               .toList() ??
           [],
       participants: (json['participants'] as List<dynamic>?)
               ?.map((e) =>
-                  ExpenseParticipant.fromJson(e as Map<String, dynamic>))
+                  ExpenseParticipant.fromJson(JsonUtils.readMap(e)))
               .toList() ??
           [],
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : null,
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
+      createdAt: JsonUtils.readDateTime(json['createdAt']),
+      updatedAt: JsonUtils.readDateTime(json['updatedAt']),
     );
   }
 }
@@ -151,12 +178,12 @@ class ExpenseItem {
 
   factory ExpenseItem.fromJson(Map<String, dynamic> json) {
     return ExpenseItem(
-      id: json['id'] as String? ?? '',
-      name: json['name'] as String,
-      menuItemId: json['menuItemId'] as String?,
-      amount: (json['amount'] as num?)?.toDouble() ?? 0,
-      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
-      lineTotal: (json['lineTotal'] as num?)?.toDouble(),
+      id: JsonUtils.readString(json['id']),
+      name: JsonUtils.readString(json['name']),
+      menuItemId: JsonUtils.readNullableString(json['menuItemId']),
+      amount: JsonUtils.readDouble(json['amount']),
+      quantity: JsonUtils.readInt(json['quantity'], fallback: 1),
+      lineTotal: JsonUtils.readNullableDouble(json['lineTotal']),
     );
   }
 
@@ -203,11 +230,11 @@ class ExpenseParticipant {
 
   factory ExpenseParticipant.fromJson(Map<String, dynamic> json) {
     return ExpenseParticipant(
-      id: json['id'] as String? ?? '',
-      userId: json['userId'] as String,
-      shareAmount: (json['shareAmount'] as num?)?.toDouble(),
-      weight: (json['weight'] as num?)?.toInt(),
-      percentage: (json['percentage'] as num?)?.toDouble(),
+      id: JsonUtils.readString(json['id']),
+      userId: JsonUtils.readString(json['userId']),
+      shareAmount: JsonUtils.readNullableDouble(json['shareAmount']),
+      weight: json['weight'] != null ? JsonUtils.readInt(json['weight']) : null,
+      percentage: JsonUtils.readNullableDouble(json['percentage']),
     );
   }
 
@@ -295,17 +322,18 @@ class BillCalculation {
 
   factory BillCalculation.fromJson(Map<String, dynamic> json) {
     return BillCalculation(
-      subtotal: (json['subtotal'] as num?)?.toDouble() ?? 0,
-      tax: (json['tax'] as num?)?.toDouble() ?? 0,
-      discount: (json['discount'] as num?)?.toDouble() ?? 0,
-      serviceCharge: (json['serviceCharge'] as num?)?.toDouble() ?? 0,
-      tip: (json['tip'] as num?)?.toDouble() ?? 0,
-      grandTotal: (json['grandTotal'] as num?)?.toDouble() ?? 0,
-      currency: json['currency'] as String? ?? 'USD',
-      splitType: SplitType.fromString(json['splitType'] as String? ?? 'EQUAL'),
+      subtotal: JsonUtils.readDouble(json['subtotal']),
+      tax: JsonUtils.readDouble(json['tax']),
+      discount: JsonUtils.readDouble(json['discount']),
+      serviceCharge: JsonUtils.readDouble(json['serviceCharge']),
+      tip: JsonUtils.readDouble(json['tip']),
+      grandTotal: JsonUtils.readDouble(json['grandTotal']),
+      currency: JsonUtils.readString(json['currency'], fallback: 'USD'),
+      splitType: SplitType.fromString(
+          JsonUtils.readString(json['splitType'], fallback: 'EQUAL')),
       participantShares: (json['participantShares'] as List<dynamic>?)
               ?.map((e) =>
-                  ParticipantShare.fromJson(e as Map<String, dynamic>))
+                  ParticipantShare.fromJson(JsonUtils.readMap(e)))
               .toList() ??
           [],
     );
@@ -329,14 +357,11 @@ class ParticipantShare {
 
   factory ParticipantShare.fromJson(Map<String, dynamic> json) {
     return ParticipantShare(
-      userId: json['userId'] as String,
-      shareAmount: (json['shareAmount'] as num?)?.toDouble() ?? 0,
-      weight: (json['weight'] as num?)?.toInt(),
-      percentage: (json['percentage'] as num?)?.toDouble(),
-      assignedItemIds: (json['assignedItemIds'] as List<dynamic>?)
-              ?.map((e) => e as String)
-              .toList() ??
-          [],
+      userId: JsonUtils.readString(json['userId']),
+      shareAmount: JsonUtils.readDouble(json['shareAmount']),
+      weight: json['weight'] != null ? JsonUtils.readInt(json['weight']) : null,
+      percentage: JsonUtils.readNullableDouble(json['percentage']),
+      assignedItemIds: JsonUtils.readStringList(json['assignedItemIds']),
     );
   }
 }
@@ -374,23 +399,20 @@ class ExpenseTimelineEntry {
 
   factory ExpenseTimelineEntry.fromJson(Map<String, dynamic> json) {
     return ExpenseTimelineEntry(
-      id: json['id'] as String,
-      groupId: json['groupId'] as String,
-      shopId: json['shopId'] as String?,
-      shopName: json['shopName'] as String?,
-      title: json['title'] as String,
-      grandTotal: (json['grandTotal'] as num?)?.toDouble() ?? 0,
-      currency: json['currency'] as String? ?? 'USD',
-      paidByUserId: json['paidByUserId'] as String,
-      splitType: SplitType.fromString(json['splitType'] as String? ?? 'EQUAL'),
-      expenseDate: json['expenseDate'] != null
-          ? DateTime.parse(json['expenseDate'] as String)
-          : null,
-      participantCount: (json['participantCount'] as num?)?.toInt() ?? 0,
-      hasReceipt: json['hasReceipt'] as bool? ?? false,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      groupId: JsonUtils.readString(json['groupId']),
+      shopId: JsonUtils.readNullableString(json['shopId']),
+      shopName: JsonUtils.readNullableString(json['shopName']),
+      title: JsonUtils.readString(json['title']),
+      grandTotal: JsonUtils.readDouble(json['grandTotal']),
+      currency: JsonUtils.readString(json['currency'], fallback: 'USD'),
+      paidByUserId: JsonUtils.readString(json['paidByUserId']),
+      splitType: SplitType.fromString(
+          JsonUtils.readString(json['splitType'], fallback: 'EQUAL')),
+      expenseDate: JsonUtils.readDateTime(json['expenseDate']),
+      participantCount: JsonUtils.readInt(json['participantCount']),
+      hasReceipt: JsonUtils.readBool(json['hasReceipt']),
+      createdAt: JsonUtils.readDateTime(json['createdAt']),
     );
   }
 }

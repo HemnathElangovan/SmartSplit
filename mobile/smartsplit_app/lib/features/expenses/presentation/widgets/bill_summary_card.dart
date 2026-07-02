@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:smartsplit_app/core/users/user_profile.dart';
 import 'package:smartsplit_app/features/expenses/domain/entities/expense.dart';
 
 NumberFormat currencyFormat(String currency) {
@@ -30,11 +31,17 @@ class BillSummaryCard extends StatelessWidget {
     required this.calculation,
     this.showShares = false,
     this.animate = true,
+    this.userProfiles = const {},
   });
 
   final BillCalculation calculation;
   final bool showShares;
   final bool animate;
+  final Map<String, ResolvedUserProfile> userProfiles;
+
+  String _displayName(String userId) {
+    return userProfiles[userId]?.displayName ?? ResolvedUserProfile.unknownLabel;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -103,9 +110,7 @@ class BillSummaryCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        share.userId.length > 8
-                            ? '${share.userId.substring(0, 8)}…'
-                            : share.userId,
+                        _displayName(share.userId),
                         style: theme.textTheme.bodySmall,
                       ),
                       Text(

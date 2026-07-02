@@ -45,10 +45,14 @@ public class ExpenseService {
     private final SplitCalculator splitCalculator;
     private final BillCalculatorService billCalculatorService;
     private final BalanceService balanceService;
+    private final ParticipantResolutionService participantResolutionService;
 
     @Transactional
     public BillCalculationResponse calculateBill(CalculateBillRequest request) {
-        validateParticipantAccess(request.getParticipants(), SecurityUtils.getCurrentUserId(), request.getPaidByUserId());
+        List<ExpenseParticipantRequest> participants = participantResolutionService.resolveParticipants(
+                request.getGroupId(), request.getParticipants());
+        request.setParticipants(participants);
+        validateParticipantAccess(participants, SecurityUtils.getCurrentUserId(), request.getPaidByUserId());
         return billCalculatorService.calculate(request);
     }
 
@@ -56,11 +60,14 @@ public class ExpenseService {
     public ExpenseResponse create(CreateExpenseRequest request) {
         String currentUserId = SecurityUtils.getCurrentUserId();
         validateRestaurantVisit(request.getShopId());
-        validateParticipantAccess(request.getParticipants(), currentUserId, request.getPaidByUserId());
+        List<ExpenseParticipantRequest> participants = participantResolutionService.resolveParticipants(
+                request.getGroupId(), request.getParticipants());
+        request.setParticipants(participants);
+        validateParticipantAccess(participants, currentUserId, request.getPaidByUserId());
 
         Expense expense = expenseMapper.toEntity(request);
         expense.setCreatedByUserId(currentUserId);
-        applyChildren(expense, request.getItems(), request.getParticipants());
+        applyChildren(expense, request.getItems(), participants);
         billCalculatorService.normalizeAmountFromItems(expense);
 
         if (expense.getSplitType() == SplitType.ITEM_WISE && expense.getItems().isEmpty()) {
@@ -68,9 +75,9 @@ public class ExpenseService {
         }
 
         persistItemsForResolution(expense);
-        splitCalculator.calculateAndApply(expense, request.getParticipants());
+        splitCalculator.calculateAndApply(expense, participants);
         if (expense.getSplitType() != SplitType.ITEM_WISE) {
-            splitCalculator.resolveAssignedItemIds(expense, request.getParticipants());
+            splitCalculator.resolveAssignedItemIds(expense, participants);
         }
 
         Expense saved = expenseRepository.save(expense);

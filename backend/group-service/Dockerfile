@@ -9,6 +9,7 @@ COPY group-service/pom.xml group-service/
 COPY shop-service/pom.xml shop-service/
 COPY expense-service/pom.xml expense-service/
 COPY settlement-service/pom.xml settlement-service/
+COPY payment-service/pom.xml payment-service/
 COPY notification-service/pom.xml notification-service/
 COPY ai-service/pom.xml ai-service/
 RUN mvn dependency:go-offline -pl group-service -am -B

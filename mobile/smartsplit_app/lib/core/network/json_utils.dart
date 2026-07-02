@@ -57,6 +57,38 @@ class JsonUtils {
     return fallback;
   }
 
+  static double readDouble(Object? value, {double fallback = 0}) {
+    if (value == null) {
+      return fallback;
+    }
+    if (value is double) {
+      return value;
+    }
+    if (value is int) {
+      return value.toDouble();
+    }
+    if (value is String) {
+      return double.tryParse(value) ?? fallback;
+    }
+    return fallback;
+  }
+
+  static double? readNullableDouble(Object? value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is double) {
+      return value;
+    }
+    if (value is int) {
+      return value.toDouble();
+    }
+    if (value is String) {
+      return double.tryParse(value);
+    }
+    return null;
+  }
+
   static DateTime? readDateTime(Object? value) {
     if (value == null) {
       return null;
@@ -72,5 +104,22 @@ class JsonUtils {
       return DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true).toLocal();
     }
     return null;
+  }
+
+  static Map<String, dynamic> readMap(Object? value) {
+    if (value is Map<String, dynamic>) {
+      return value;
+    }
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    return {};
+  }
+
+  static List<String> readStringList(Object? value) {
+    if (value is! List) {
+      return [];
+    }
+    return value.map((e) => readString(e)).toList();
   }
 }

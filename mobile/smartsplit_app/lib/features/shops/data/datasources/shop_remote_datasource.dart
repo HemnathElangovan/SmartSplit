@@ -67,4 +67,42 @@ class ShopRemoteDataSource {
     final response = await _dio.get('/api/v1/shops/$shopId/orders/frequent');
     return parseListData(response.data, FrequentlyOrderedItem.fromJson);
   }
+
+  Future<MenuCategory> createMenuCategory(
+    String shopId,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await _dio.post(
+      '/api/v1/shops/$shopId/menu/categories',
+      data: data,
+    );
+    return parseData(response.data, MenuCategory.fromJson);
+  }
+
+  Future<MenuItem> createMenuItem(
+    String shopId,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await _dio.post(
+      '/api/v1/shops/$shopId/menu/items',
+      data: data,
+    );
+    return parseData(response.data, MenuItem.fromJson);
+  }
+
+  Future<MenuItem> updateMenuItem(
+    String itemId,
+    Map<String, dynamic> data,
+  ) async {
+    final response = await _dio.put(
+      '/api/v1/shops/menu/items/$itemId',
+      data: data,
+    );
+    return parseData(response.data, MenuItem.fromJson);
+  }
+
+  Future<void> deleteMenuItem(String itemId) async {
+    final response = await _dio.delete('/api/v1/shops/menu/items/$itemId');
+    parseVoidData(response.data);
+  }
 }

@@ -36,3 +36,5 @@ springdoc:
 smartsplit:
   security:
     mode: gateway-user
+  group-service:
+    url: ${GROUP_SERVICE_URL:http://localhost:8087}

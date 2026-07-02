@@ -1,5 +1,7 @@
 package com.smartsplit.expense.service;
 
+import com.smartsplit.expense.dto.request.ApplySettlementRequest;
+import com.smartsplit.expense.dto.request.SettlementPaymentEntry;
 import com.smartsplit.expense.dto.response.FriendBalanceResponse;
 import com.smartsplit.expense.dto.response.GroupBalanceEntryResponse;
 import com.smartsplit.expense.dto.response.GroupBalanceResponse;
@@ -178,6 +180,24 @@ public class BalanceService {
                 .netBalanceForCurrentUser(net)
                 .debts(entries)
                 .build();
+    }
+
+    /**
+     * Applies confirmed settlement payments by reversing the equivalent expense debt effects.
+     *
+     * @param groupId group identifier
+     * @param request settlement payments to apply
+     */
+    @Transactional
+    public void applySettlement(String groupId, ApplySettlementRequest request) {
+        for (SettlementPaymentEntry payment : request.getPayments()) {
+            BigDecimal amount = scale(payment.getAmount());
+            adjustGroupDebt(groupId, payment.getPayerId(), payment.getReceiverId(), amount.negate(), request.getCurrency());
+            adjustFriendBalance(payment.getPayerId(), payment.getReceiverId(), amount, request.getCurrency());
+            adjustFriendBalance(payment.getReceiverId(), payment.getPayerId(), amount.negate(), request.getCurrency());
+            adjustPersonalBalance(payment.getPayerId(), amount.negate(), true, request.getCurrency());
+            adjustPersonalBalance(payment.getReceiverId(), amount.negate(), false, request.getCurrency());
+        }
     }
 
     private void adjustGroupDebt(

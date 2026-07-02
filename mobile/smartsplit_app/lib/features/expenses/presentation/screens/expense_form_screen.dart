@@ -19,26 +19,34 @@ class ExpenseFormScreen extends ConsumerStatefulWidget {
 
 class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _groupIdController = TextEditingController();
   final _titleController = TextEditingController();
   final _amountController = TextEditingController();
   final _currencyController = TextEditingController(text: 'USD');
   final _categoryController = TextEditingController();
   final _notesController = TextEditingController();
-  final _participantIdController = TextEditingController();
   DateTime _expenseDate = DateTime.now();
   SplitType _splitType = SplitType.equal;
   bool _loaded = false;
+  List<Map<String, String>> _participants = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.isEditing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.go('/expenses/builder');
+      });
+    }
+  }
 
   @override
   void dispose() {
-    _groupIdController.dispose();
     _titleController.dispose();
     _amountController.dispose();
     _currencyController.dispose();
     _categoryController.dispose();
     _notesController.dispose();
-    _participantIdController.dispose();
     super.dispose();
   }
 
@@ -47,7 +55,6 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     final expenseAsync = ref.read(expenseDetailProvider(widget.expenseId!));
     expenseAsync.whenData((expense) {
       if (_loaded) return;
-      _groupIdController.text = expense.groupId;
       _titleController.text = expense.title;
       _amountController.text = expense.amount.toString();
       _currencyController.text = expense.currency;
@@ -55,20 +62,16 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
       _notesController.text = expense.notes ?? '';
       _expenseDate = expense.expenseDate ?? DateTime.now();
       _splitType = expense.splitType;
-      if (expense.participants.isNotEmpty) {
-        _participantIdController.text = expense.participants.first.userId;
-      }
+      _participants = expense.participants
+          .map((participant) => {'userId': participant.userId})
+          .toList();
       _loaded = true;
     });
   }
 
   Map<String, dynamic> _buildData(String paidByUserId) {
     final amount = double.parse(_amountController.text.trim());
-    final participantId = _participantIdController.text.trim().isNotEmpty
-        ? _participantIdController.text.trim()
-        : paidByUserId;
-
-    final base = {
+    return {
       'paidByUserId': paidByUserId,
       'title': _titleController.text.trim(),
       'amount': amount,
@@ -81,19 +84,8 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
           : _notesController.text.trim(),
       'splitType': _splitType.toApiValue(),
       'expenseDate': DateFormat('yyyy-MM-dd').format(_expenseDate),
-      'participants': [
-        {'userId': participantId},
-        if (participantId != paidByUserId) {'userId': paidByUserId},
-      ],
+      'participants': _participants,
     };
-
-    if (!widget.isEditing) {
-      return {
-        'groupId': _groupIdController.text.trim(),
-        ...base,
-      };
-    }
-    return base;
   }
 
   Future<void> _pickDate() async {
@@ -114,48 +106,40 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
 
     final data = _buildData(user.id);
     final controller = ref.read(expenseControllerProvider.notifier);
-
-    if (widget.isEditing) {
-      final expense = await controller.updateExpense(widget.expenseId!, data);
-      if (!mounted) return;
-      if (expense == null) {
-        _showError();
-        return;
-      }
-      ref.invalidate(expenseDetailProvider(widget.expenseId!));
-      ref.invalidate(expensesListProvider);
-      context.pop();
-    } else {
-      final expense = await controller.createExpense(data);
-      if (!mounted) return;
-      if (expense == null) {
-        _showError();
-        return;
-      }
-      ref.invalidate(expensesListProvider);
-      context.go('/expenses/${expense.id}');
+    final expense = await controller.updateExpense(widget.expenseId!, data);
+    if (!mounted) return;
+    if (expense == null) {
+      _showError();
+      return;
     }
+    ref.invalidate(expenseDetailProvider(widget.expenseId!));
+    ref.invalidate(expensesListProvider);
+    context.pop();
   }
 
   void _showError() {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ref.read(expenseControllerProvider).error.toString())),
+      SnackBar(
+        content: Text(ref.read(expenseControllerProvider).error.toString()),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.isEditing) {
-      ref.listen(expenseDetailProvider(widget.expenseId!), (_, __) => _loadExisting());
-      _loadExisting();
+    if (!widget.isEditing) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
     }
+
+    ref.listen(expenseDetailProvider(widget.expenseId!), (_, __) => _loadExisting());
+    _loadExisting();
 
     final isLoading = ref.watch(expenseControllerProvider).isLoading;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.isEditing ? 'Edit Expense' : 'Add Expense'),
-      ),
+      appBar: AppBar(title: const Text('Edit Expense')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Form(
@@ -163,15 +147,6 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!widget.isEditing)
-                TextFormField(
-                  controller: _groupIdController,
-                  decoration: const InputDecoration(labelText: 'Group ID'),
-                  validator: (v) => v == null || v.trim().isEmpty
-                      ? 'Group ID is required'
-                      : null,
-                ),
-              if (!widget.isEditing) const SizedBox(height: 16),
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(labelText: 'Title'),
@@ -223,23 +198,15 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                 decoration: const InputDecoration(labelText: 'Split Type'),
                 items: SplitType.values
                     .map(
-                      (t) => DropdownMenuItem(
-                        value: t,
-                        child: Text(t.toApiValue()),
+                      (type) => DropdownMenuItem(
+                        value: type,
+                        child: Text(type.displayLabel),
                       ),
                     )
                     .toList(),
-                onChanged: (v) {
-                  if (v != null) setState(() => _splitType = v);
+                onChanged: (value) {
+                  if (value != null) setState(() => _splitType = value);
                 },
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _participantIdController,
-                decoration: const InputDecoration(
-                  labelText: 'Participant User ID',
-                  hintText: 'Leave empty to split with yourself',
-                ),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -256,7 +223,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(widget.isEditing ? 'Save Changes' : 'Create Expense'),
+                    : const Text('Save Changes'),
               ),
             ],
           ),

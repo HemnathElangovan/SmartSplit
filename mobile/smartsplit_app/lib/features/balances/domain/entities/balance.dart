@@ -1,3 +1,5 @@
+import 'package:smartsplit_app/core/network/json_utils.dart';
+
 class PersonalBalance {
   final String userId;
   final double totalOwedToMe;
@@ -17,14 +19,12 @@ class PersonalBalance {
 
   factory PersonalBalance.fromJson(Map<String, dynamic> json) {
     return PersonalBalance(
-      userId: json['userId'] as String,
-      totalOwedToMe: (json['totalOwedToMe'] as num?)?.toDouble() ?? 0,
-      totalIOwe: (json['totalIOwe'] as num?)?.toDouble() ?? 0,
-      netBalance: (json['netBalance'] as num?)?.toDouble() ?? 0,
-      currency: json['currency'] as String? ?? 'USD',
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
+      userId: JsonUtils.readString(json['userId']),
+      totalOwedToMe: JsonUtils.readDouble(json['totalOwedToMe']),
+      totalIOwe: JsonUtils.readDouble(json['totalIOwe']),
+      netBalance: JsonUtils.readDouble(json['netBalance']),
+      currency: JsonUtils.readString(json['currency'], fallback: 'USD'),
+      updatedAt: JsonUtils.readDateTime(json['updatedAt']),
     );
   }
 }
@@ -46,13 +46,11 @@ class FriendBalance {
 
   factory FriendBalance.fromJson(Map<String, dynamic> json) {
     return FriendBalance(
-      friendUserId: json['friendUserId'] as String,
-      balance: (json['balance'] as num?)?.toDouble() ?? 0,
-      currency: json['currency'] as String? ?? 'USD',
-      direction: json['direction'] as String? ?? 'EVEN',
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
+      friendUserId: JsonUtils.readString(json['friendUserId']),
+      balance: JsonUtils.readDouble(json['balance']),
+      currency: JsonUtils.readString(json['currency'], fallback: 'USD'),
+      direction: JsonUtils.readString(json['direction'], fallback: 'EVEN'),
+      updatedAt: JsonUtils.readDateTime(json['updatedAt']),
     );
   }
 
@@ -77,13 +75,11 @@ class GroupBalanceEntry {
 
   factory GroupBalanceEntry.fromJson(Map<String, dynamic> json) {
     return GroupBalanceEntry(
-      debtorId: json['debtorId'] as String,
-      creditorId: json['creditorId'] as String,
-      amount: (json['amount'] as num?)?.toDouble() ?? 0,
-      currency: json['currency'] as String? ?? 'USD',
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
+      debtorId: JsonUtils.readString(json['debtorId']),
+      creditorId: JsonUtils.readString(json['creditorId']),
+      amount: JsonUtils.readDouble(json['amount']),
+      currency: JsonUtils.readString(json['currency'], fallback: 'USD'),
+      updatedAt: JsonUtils.readDateTime(json['updatedAt']),
     );
   }
 }
@@ -103,13 +99,13 @@ class GroupBalance {
 
   factory GroupBalance.fromJson(Map<String, dynamic> json) {
     return GroupBalance(
-      groupId: json['groupId'] as String,
-      currency: json['currency'] as String? ?? 'USD',
+      groupId: JsonUtils.readString(json['groupId']),
+      currency: JsonUtils.readString(json['currency'], fallback: 'USD'),
       netBalanceForCurrentUser:
-          (json['netBalanceForCurrentUser'] as num?)?.toDouble() ?? 0,
+          JsonUtils.readDouble(json['netBalanceForCurrentUser']),
       debts: (json['debts'] as List<dynamic>?)
               ?.map((e) =>
-                  GroupBalanceEntry.fromJson(e as Map<String, dynamic>))
+                  GroupBalanceEntry.fromJson(JsonUtils.readMap(e)))
               .toList() ??
           [],
     );

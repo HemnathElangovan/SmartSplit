@@ -47,7 +47,7 @@ class ExpensesDashboardScreen extends ConsumerWidget {
           const SizedBox(height: 12),
           FloatingActionButton(
             heroTag: 'quick',
-            onPressed: () => context.push('/expenses/create'),
+            onPressed: () => context.push('/expenses/builder'),
             child: const Icon(Icons.add),
           ),
         ],

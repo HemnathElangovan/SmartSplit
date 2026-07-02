@@ -2,11 +2,15 @@ package com.smartsplit.expense.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.smartsplit.common.dto.ApiResponse;
+import com.smartsplit.expense.client.GroupMemberClient;
+import com.smartsplit.expense.client.dto.GroupMemberClientResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -14,7 +18,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,10 +41,23 @@ class ExpenseIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @MockBean
+    private GroupMemberClient groupMemberClient;
+
     @BeforeEach
     void authenticate() {
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken("user-1", null));
+
+        GroupMemberClientResponse user1 = new GroupMemberClientResponse();
+        user1.setUserId("user-1");
+        GroupMemberClientResponse user2 = new GroupMemberClientResponse();
+        user2.setUserId("user-2");
+        GroupMemberClientResponse user3 = new GroupMemberClientResponse();
+        user3.setUserId("user-3");
+
+        when(groupMemberClient.listMembers(anyString()))
+                .thenReturn(ApiResponse.success(List.of(user1, user2, user3)));
     }
 
     @Test
@@ -138,6 +159,28 @@ class ExpenseIntegrationTest {
 
         mockMvc.perform(get("/api/v1/expenses/" + duplicateId))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void createExpense_shouldIncludeAllGroupMembersWhenParticipantsEmpty() throws Exception {
+        mockMvc.perform(post("/api/v1/expenses")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "groupId": "group-1",
+                                  "shopId": "shop-1",
+                                  "shopName": "Test Cafe",
+                                  "paidByUserId": "user-1",
+                                  "title": "Group Dinner",
+                                  "amount": 60.00,
+                                  "currency": "USD",
+                                  "splitType": "EQUAL",
+                                  "expenseDate": "2026-06-30",
+                                  "participants": []
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.participants.length()").value(3));
     }
 
     @Test

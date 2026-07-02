@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:smartsplit_app/core/theme/app_spacing.dart';
 import 'package:smartsplit_app/core/widgets/loading_error.dart';
 import 'package:smartsplit_app/features/balances/presentation/providers/balance_providers.dart';
 import 'package:smartsplit_app/features/balances/presentation/widgets/balance_card.dart';
@@ -30,6 +32,11 @@ class GroupBalanceScreen extends ConsumerWidget {
           error: (_, __) => const Text('Group Balance'),
         ),
       ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/groups/$groupId/settlement'),
+        icon: const Icon(Icons.handshake_outlined),
+        label: const Text('Settle Up'),
+      ),
       body: AsyncValueWidget(
         value: balanceAsync,
         onRetry: () => ref.invalidate(groupBalanceProvider(groupId)),
@@ -39,12 +46,13 @@ class GroupBalanceScreen extends ConsumerWidget {
             ref.invalidate(groupDetailProvider(groupId));
           },
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               GroupBalanceCard(
                 balance: balance,
                 memberNames: memberNames,
               ),
+              const SizedBox(height: 80),
             ],
           ),
         ),

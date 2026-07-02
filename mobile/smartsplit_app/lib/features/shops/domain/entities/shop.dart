@@ -1,3 +1,5 @@
+import 'package:smartsplit_app/core/network/json_utils.dart';
+
 class Shop {
   final String id;
   final String? ownerId;
@@ -31,23 +33,19 @@ class Shop {
 
   factory Shop.fromJson(Map<String, dynamic> json) {
     return Shop(
-      id: json['id'] as String,
-      ownerId: json['ownerId'] as String?,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      address: json['address'] as String?,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
-      merchantUpi: json['merchantUpi'] as String?,
-      qrData: json['qrData'] as String?,
-      phone: json['phone'] as String?,
-      imageUrl: json['imageUrl'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : null,
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      ownerId: JsonUtils.readNullableString(json['ownerId']),
+      name: JsonUtils.readString(json['name']),
+      description: JsonUtils.readNullableString(json['description']),
+      address: JsonUtils.readNullableString(json['address']),
+      latitude: JsonUtils.readNullableDouble(json['latitude']),
+      longitude: JsonUtils.readNullableDouble(json['longitude']),
+      merchantUpi: JsonUtils.readNullableString(json['merchantUpi']),
+      qrData: JsonUtils.readNullableString(json['qrData']),
+      phone: JsonUtils.readNullableString(json['phone']),
+      imageUrl: JsonUtils.readNullableString(json['imageUrl']),
+      createdAt: JsonUtils.readDateTime(json['createdAt']),
+      updatedAt: JsonUtils.readDateTime(json['updatedAt']),
     );
   }
 
@@ -86,30 +84,29 @@ class ShopDetail extends Shop {
 
   factory ShopDetail.fromJson(Map<String, dynamic> json) {
     final categories = (json['categories'] as List<dynamic>?)
-            ?.map((e) => MenuCategory.fromJson(e as Map<String, dynamic>))
+            ?.map((e) => MenuCategory.fromJson(JsonUtils.readMap(e)))
             .toList() ??
         [];
     return ShopDetail(
-      id: json['id'] as String,
-      ownerId: json['ownerId'] as String?,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      address: json['address'] as String?,
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
-      merchantUpi: json['merchantUpi'] as String?,
-      qrData: json['qrData'] as String?,
-      phone: json['phone'] as String?,
-      imageUrl: json['imageUrl'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : null,
-      updatedAt: json['updatedAt'] != null
-          ? DateTime.parse(json['updatedAt'] as String)
-          : null,
+      id: JsonUtils.readString(json['id']),
+      ownerId: JsonUtils.readNullableString(json['ownerId']),
+      name: JsonUtils.readString(json['name']),
+      description: JsonUtils.readNullableString(json['description']),
+      address: JsonUtils.readNullableString(json['address']),
+      latitude: JsonUtils.readNullableDouble(json['latitude']),
+      longitude: JsonUtils.readNullableDouble(json['longitude']),
+      merchantUpi: JsonUtils.readNullableString(json['merchantUpi']),
+      qrData: JsonUtils.readNullableString(json['qrData']),
+      phone: JsonUtils.readNullableString(json['phone']),
+      imageUrl: JsonUtils.readNullableString(json['imageUrl']),
+      createdAt: JsonUtils.readDateTime(json['createdAt']),
+      updatedAt: JsonUtils.readDateTime(json['updatedAt']),
       categories: categories,
     );
   }
+
+  int get menuItemCount =>
+      categories.fold(0, (sum, cat) => sum + cat.items.length);
 }
 
 class MenuCategory {
@@ -131,15 +128,15 @@ class MenuCategory {
 
   factory MenuCategory.fromJson(Map<String, dynamic> json) {
     final items = (json['items'] as List<dynamic>?)
-            ?.map((e) => MenuItem.fromJson(e as Map<String, dynamic>))
+            ?.map((e) => MenuItem.fromJson(JsonUtils.readMap(e)))
             .toList() ??
         [];
     return MenuCategory(
-      id: json['id'] as String,
-      shopId: json['shopId'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+      id: JsonUtils.readString(json['id']),
+      shopId: JsonUtils.readString(json['shopId']),
+      name: JsonUtils.readString(json['name']),
+      description: JsonUtils.readNullableString(json['description']),
+      sortOrder: JsonUtils.readInt(json['sortOrder']),
       items: items,
     );
   }
@@ -170,15 +167,15 @@ class MenuItem {
 
   factory MenuItem.fromJson(Map<String, dynamic> json) {
     return MenuItem(
-      id: json['id'] as String,
-      shopId: json['shopId'] as String,
-      categoryId: json['categoryId'] as String?,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      price: (json['price'] as num?)?.toDouble() ?? 0,
-      imageUrl: json['imageUrl'] as String?,
-      available: json['available'] as bool? ?? true,
-      popular: json['popular'] as bool? ?? false,
+      id: JsonUtils.readString(json['id']),
+      shopId: JsonUtils.readString(json['shopId']),
+      categoryId: JsonUtils.readNullableString(json['categoryId']),
+      name: JsonUtils.readString(json['name']),
+      description: JsonUtils.readNullableString(json['description']),
+      price: JsonUtils.readDouble(json['price']),
+      imageUrl: JsonUtils.readNullableString(json['imageUrl']),
+      available: JsonUtils.readBool(json['available'], fallback: true),
+      popular: JsonUtils.readBool(json['popular']),
     );
   }
 }
@@ -208,17 +205,15 @@ class FrequentlyOrderedItem {
 
   factory FrequentlyOrderedItem.fromJson(Map<String, dynamic> json) {
     return FrequentlyOrderedItem(
-      menuItemId: json['menuItemId'] as String,
-      name: json['name'] as String,
-      description: json['description'] as String?,
-      price: (json['price'] as num?)?.toDouble() ?? 0,
-      imageUrl: json['imageUrl'] as String?,
-      available: json['available'] as bool? ?? true,
-      popular: json['popular'] as bool? ?? false,
-      orderCount: (json['orderCount'] as num?)?.toInt() ?? 0,
-      lastOrderedAt: json['lastOrderedAt'] != null
-          ? DateTime.parse(json['lastOrderedAt'] as String)
-          : null,
+      menuItemId: JsonUtils.readString(json['menuItemId']),
+      name: JsonUtils.readString(json['name']),
+      description: JsonUtils.readNullableString(json['description']),
+      price: JsonUtils.readDouble(json['price']),
+      imageUrl: JsonUtils.readNullableString(json['imageUrl']),
+      available: JsonUtils.readBool(json['available'], fallback: true),
+      popular: JsonUtils.readBool(json['popular']),
+      orderCount: JsonUtils.readInt(json['orderCount']),
+      lastOrderedAt: JsonUtils.readDateTime(json['lastOrderedAt']),
     );
   }
 

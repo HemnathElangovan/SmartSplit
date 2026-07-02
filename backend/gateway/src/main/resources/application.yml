@@ -35,6 +35,14 @@ spring:
           uri: ${EXPENSE_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/api/v1/balances/**
+        - id: settlement-service
+          uri: ${SETTLEMENT_SERVICE_URL:http://localhost:8089}
+          predicates:
+            - Path=/api/v1/settlements/**
+        - id: payment-service
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8090}
+          predicates:
+            - Path=/api/v1/payments/**
         - id: auth-swagger
           uri: ${AUTH_SERVICE_URL:http://localhost:8081}
           predicates:

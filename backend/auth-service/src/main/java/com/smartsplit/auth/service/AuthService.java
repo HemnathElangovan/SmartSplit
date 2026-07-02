@@ -1,6 +1,7 @@
 package com.smartsplit.auth.service;
 
 import com.smartsplit.auth.config.JwtProperties;
+import com.smartsplit.auth.config.PasswordResetProperties;
 import com.smartsplit.auth.dto.request.ChangePasswordRequest;
 import com.smartsplit.auth.dto.request.ForgotPasswordRequest;
 import com.smartsplit.auth.dto.request.LoginRequest;
@@ -49,6 +50,8 @@ public class AuthService {
     private final CustomUserDetailsService userDetailsService;
     private final JwtProperties jwtProperties;
     private final UsernameGenerator usernameGenerator;
+    private final PasswordResetProperties passwordResetProperties;
+    private final EmailService emailService;
 
     @Transactional
     public AuthTokenResponse register(RegisterRequest request) {
@@ -132,11 +135,12 @@ public class AuthService {
                     PasswordResetToken resetToken = PasswordResetToken.builder()
                             .user(user)
                             .tokenHash(tokenHash)
-                            .expiresAt(Instant.now().plus(1, ChronoUnit.HOURS))
+                            .expiresAt(Instant.now().plus(
+                                    passwordResetProperties.getExpiryHours(), ChronoUnit.HOURS))
                             .build();
                     passwordResetTokenRepository.save(resetToken);
 
-                    log.info("[DEV] Password reset token for {}: {}", user.getEmail(), rawToken);
+                    emailService.sendResetEmail(user.getEmail(), user.getDisplayName(), rawToken);
                 });
 
         return MessageResponse.builder()

@@ -38,6 +38,14 @@ services:
       JWT_ISSUER: ${JWT_ISSUER:-smartsplit}
       JWT_ACCESS_EXPIRATION_MINUTES: ${JWT_ACCESS_EXPIRATION_MINUTES:-15}
       JWT_REFRESH_EXPIRATION_DAYS: ${JWT_REFRESH_EXPIRATION_DAYS:-7}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-smtp.gmail.com}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_FROM: ${MAIL_FROM:-}
+      PASSWORD_RESET_FRONTEND_URL: ${PASSWORD_RESET_FRONTEND_URL:-http://localhost:61798}
+      PASSWORD_RESET_EXPIRY_HOURS: ${PASSWORD_RESET_EXPIRY_HOURS:-1}
     ports:
       - "8081:8081"
     networks:
@@ -110,8 +118,48 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_expenses?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
       SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
       SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+      GROUP_SERVICE_URL: ${GROUP_SERVICE_URL:-http://group-service:8087}
     ports:
       - "8082:8082"
+    networks:
+      - smartsplit-net
+
+  settlement-service:
+    build:
+      context: ./backend
+      dockerfile: settlement-service/Dockerfile
+    container_name: smartsplit-settlement-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      expense-service:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_settlements?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+      EXPENSE_SERVICE_URL: http://expense-service:8082
+    ports:
+      - "8089:8089"
+    networks:
+      - smartsplit-net
+
+  payment-service:
+    build:
+      context: ./backend
+      dockerfile: payment-service/Dockerfile
+    container_name: smartsplit-payment-service
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/smartsplit_payments?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-smartsplit}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-smartsplit_pass}
+    ports:
+      - "8090:8090"
     networks:
       - smartsplit-net
 
@@ -127,12 +175,16 @@ services:
       - group-service
       - shop-service
       - expense-service
+      - settlement-service
+      - payment-service
     environment:
       AUTH_SERVICE_URL: http://auth-service:8081
       FRIEND_SERVICE_URL: http://friend-service:8086
       GROUP_SERVICE_URL: http://group-service:8087
       SHOP_SERVICE_URL: http://shop-service:8088
       EXPENSE_SERVICE_URL: http://expense-service:8082
+      SETTLEMENT_SERVICE_URL: http://settlement-service:8089
+      PAYMENT_SERVICE_URL: http://payment-service:8090
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-very-long-secret-key-at-least-32-characters}
       JWT_ISSUER: ${JWT_ISSUER:-smartsplit}
     ports:

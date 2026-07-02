@@ -16,3 +16,5 @@ spring:
 smartsplit:
   security:
     mode: gateway-user
+  group-service:
+    url: http://localhost:8087

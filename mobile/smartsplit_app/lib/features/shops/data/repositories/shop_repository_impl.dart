@@ -44,4 +44,22 @@ class ShopRepositoryImpl implements ShopRepository {
     String shopId,
   ) =>
       _remote.getFrequentlyOrderedItems(shopId);
+
+  @override
+  Future<MenuCategory> createMenuCategory(
+    String shopId,
+    Map<String, dynamic> data,
+  ) =>
+      _remote.createMenuCategory(shopId, data);
+
+  @override
+  Future<MenuItem> createMenuItem(String shopId, Map<String, dynamic> data) =>
+      _remote.createMenuItem(shopId, data);
+
+  @override
+  Future<MenuItem> updateMenuItem(String itemId, Map<String, dynamic> data) =>
+      _remote.updateMenuItem(itemId, data);
+
+  @override
+  Future<void> deleteMenuItem(String itemId) => _remote.deleteMenuItem(itemId);
 }

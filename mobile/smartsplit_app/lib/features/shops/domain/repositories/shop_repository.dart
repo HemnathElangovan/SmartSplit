@@ -11,4 +11,11 @@ abstract class ShopRepository {
   Future<void> deleteShop(String id);
   Future<List<MenuCategory>> getShopMenu(String id);
   Future<List<FrequentlyOrderedItem>> getFrequentlyOrderedItems(String shopId);
+  Future<MenuCategory> createMenuCategory(
+    String shopId,
+    Map<String, dynamic> data,
+  );
+  Future<MenuItem> createMenuItem(String shopId, Map<String, dynamic> data);
+  Future<MenuItem> updateMenuItem(String itemId, Map<String, dynamic> data);
+  Future<void> deleteMenuItem(String itemId);
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smartsplit_app/core/users/user_profile.dart';
 import 'package:smartsplit_app/features/expenses/domain/entities/expense.dart';
 import 'package:smartsplit_app/features/expenses/presentation/widgets/bill_summary_card.dart';
 import 'package:smartsplit_app/features/groups/domain/entities/group.dart';
@@ -17,7 +18,7 @@ class SplitPreviewCard extends StatelessWidget {
 
   String _displayName(String userId) {
     final member = members.where((m) => m.userId == userId).firstOrNull;
-    return member?.displayName ?? userId;
+    return member?.displayName ?? ResolvedUserProfile.unknownLabel;
   }
 
   @override

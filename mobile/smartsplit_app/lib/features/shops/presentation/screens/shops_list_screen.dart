@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:smartsplit_app/core/theme/app_colors.dart';
+import 'package:smartsplit_app/core/theme/app_spacing.dart';
+import 'package:smartsplit_app/core/widgets/app_ui_components.dart';
+import 'package:smartsplit_app/core/widgets/empty_state.dart';
 import 'package:smartsplit_app/core/widgets/loading_error.dart';
 import 'package:smartsplit_app/features/shops/domain/entities/shop.dart';
 import 'package:smartsplit_app/features/shops/presentation/providers/shop_providers.dart';
@@ -15,6 +19,9 @@ class ShopsListScreen extends ConsumerStatefulWidget {
 class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
   final _searchController = TextEditingController();
   String _query = '';
+  int _filterIndex = 0;
+
+  static const _filters = ['All', 'Favourite', 'Nearby', 'Recent'];
 
   @override
   void dispose() {
@@ -32,31 +39,34 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
       appBar: AppBar(title: const Text('Shops')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/shops/create'),
-        icon: const Icon(Icons.store),
+        icon: const Icon(Icons.add_business),
         label: const Text('Add Shop'),
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(16),
-            child: TextField(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.md,
+              AppSpacing.sm,
+            ),
+            child: AppSearchBar(
               controller: _searchController,
-              decoration: InputDecoration(
-                hintText: 'Search shops...',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _query.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      )
-                    : null,
-              ),
+              hint: 'Search restaurants & shops...',
               onChanged: (v) => setState(() => _query = v.trim()),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _query = '');
+              },
             ),
           ),
+          FilterChipsRow(
+            labels: _filters,
+            selectedIndex: _filterIndex,
+            onSelected: (i) => setState(() => _filterIndex = i),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Expanded(
             child: AsyncValueWidget(
               value: shopsAsync,
@@ -65,15 +75,15 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
                   : ref.invalidate(shopsSearchProvider(_query)),
               data: (page) {
                 if (page.content.isEmpty) {
-                  return EmptyView(
-                    message: _query.isEmpty
-                        ? 'No shops yet. Add your first shop.'
+                  return EmptyState(
+                    headline: 'No Shops',
+                    description: _query.isEmpty
+                        ? 'Create your first restaurant or shop.'
                         : 'No shops match your search.',
                     icon: Icons.store_outlined,
-                    action: _query.isEmpty
-                        ? () => context.push('/shops/create')
-                        : null,
                     actionLabel: _query.isEmpty ? 'Add Shop' : null,
+                    onAction:
+                        _query.isEmpty ? () => context.push('/shops/create') : null,
                   );
                 }
                 return RefreshIndicator(
@@ -85,11 +95,12 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
                     }
                   },
                   child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     itemCount: page.content.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    separatorBuilder: (_, __) =>
+                        const SizedBox(height: AppSpacing.md),
                     itemBuilder: (context, index) =>
-                        _ShopTile(shop: page.content[index]),
+                        _ShopCard(shop: page.content[index]),
                   ),
                 );
               },
@@ -101,20 +112,87 @@ class _ShopsListScreenState extends ConsumerState<ShopsListScreen> {
   }
 }
 
-class _ShopTile extends StatelessWidget {
-  const _ShopTile({required this.shop});
+class _ShopCard extends StatelessWidget {
+  const _ShopCard({required this.shop});
 
   final Shop shop;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: ListTile(
-        leading: const CircleAvatar(child: Icon(Icons.store)),
-        title: Text(shop.name),
-        subtitle: Text(shop.address ?? shop.description ?? 'No address'),
-        trailing: const Icon(Icons.chevron_right),
+      elevation: 2,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
         onTap: () => context.push('/shops/${shop.id}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              height: 100,
+              color: AppColors.success.withValues(alpha: 0.1),
+              child: shop.imageUrl != null
+                  ? Image.network(shop.imageUrl!, fit: BoxFit.cover)
+                  : const Center(
+                      child: Icon(Icons.store, size: 48, color: AppColors.success),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          shop.name,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.favorite_border, size: 20),
+                        onPressed: () {},
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                  if (shop.address != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        const Icon(Icons.location_on_outlined, size: 14),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            shop.address!,
+                            style: Theme.of(context).textTheme.bodySmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (shop.merchantUpi != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      children: [
+                        const Icon(Icons.qr_code, size: 14),
+                        const SizedBox(width: 4),
+                        Text(
+                          shop.merchantUpi!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

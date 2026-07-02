@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:smartsplit_app/core/widgets/app_ui_components.dart';
 import 'package:smartsplit_app/features/groups/domain/entities/group.dart';
 
 class ParticipantPicker extends StatelessWidget {
@@ -9,6 +10,7 @@ class ParticipantPicker extends StatelessWidget {
     required this.onToggle,
     this.onSelectAll,
     this.currentUserId,
+    this.emptyMeansAll = false,
   });
 
   final List<GroupMember> members;
@@ -16,6 +18,7 @@ class ParticipantPicker extends StatelessWidget {
   final ValueChanged<GroupMember> onToggle;
   final VoidCallback? onSelectAll;
   final String? currentUserId;
+  final bool emptyMeansAll;
 
   bool _isSelected(GroupMember member) =>
       selected.any((m) => m.userId == member.userId);
@@ -23,31 +26,31 @@ class ParticipantPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final allSelected = selected.length == members.length && members.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            Text(
-              'Select Participants',
-              style: theme.textTheme.titleMedium,
+            Expanded(
+              child: Text(
+                'Who is this expense for?',
+                style: theme.textTheme.titleSmall,
+              ),
             ),
-            const Spacer(),
             if (onSelectAll != null)
               TextButton(
                 onPressed: onSelectAll,
-                child: Text(
-                  selected.length == members.length
-                      ? 'Deselect All'
-                      : 'Select All',
-                ),
+                child: Text(allSelected ? 'Clear Selection' : 'Select All Members'),
               ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Text(
-          '${selected.length} of ${members.length} selected',
+          emptyMeansAll
+              ? 'Leave everyone unchecked to include all ${members.length} group members.'
+              : '${selected.length} of ${members.length} selected',
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -74,20 +77,16 @@ class ParticipantPicker extends StatelessWidget {
             child: CheckboxListTile(
               value: isSelected,
               onChanged: (_) => onToggle(member),
-              secondary: CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Text(
-                  member.displayName.characters.first.toUpperCase(),
-                  style: theme.textTheme.labelMedium,
-                ),
+              secondary: UserAvatar(
+                name: member.displayName,
+                imageUrl: member.avatarUrl,
+                radius: 20,
               ),
-              title: Text(member.displayName),
+              title: Text(
+                isMe ? '${member.displayName} (You)' : member.displayName,
+              ),
               subtitle: Text(
-                [
-                  if (isMe) 'You',
-                  member.role,
-                  member.email,
-                ].whereType<String>().join(' · '),
+                member.role,
                 style: theme.textTheme.bodySmall,
               ),
               shape: RoundedRectangleBorder(
